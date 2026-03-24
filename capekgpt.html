@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ČapekGPT</title>
+<style>
+body{font-family:Georgia,serif;background:#f5f1e8;margin:0;}
+header{background:#333;color:white;padding:15px;text-align:center;font-size:22px;}
+#chat{height:70vh;overflow-y:auto;padding:15px;}
+.message{margin:10px 0;}
+.user{text-align:right;}
+.bot{text-align:left;}
+#inputArea{display:flex;padding:10px;background:#ddd;}
+input{flex:1;padding:10px;font-size:16px;}
+button{padding:10px 20px;}
+</style>
+</head>
+<body>
+<header>ČapekGPT</header>
+<div id="chat"></div>
+<div id="inputArea">
+<input id="userInput" placeholder="Napiš otázku...">
+<button onclick="send()">Odeslat</button>
+</div>
+
+<script>
+// Nahraď "TVŮJ_API_KLÍČ" svým OpenRouter API klíčem lokálně
+const API_KEY = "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";
+
+let messages = [
+  {role:"system", content:"Jsi ČapekGPT. Odpovídej ve stylu Karla Čapka: kultivovaný jazyk, filozofické úvahy, lehký humor."}
+];
+
+function addMessage(text,cls){
+  let chat=document.getElementById("chat");
+  let div=document.createElement("div");
+  div.className="message "+cls;
+  div.textContent=text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+async function send(){
+  let input=document.getElementById("userInput");
+  let text=input.value;
+  if(!text) return;
+  addMessage(text,"user");
+  messages.push({role:"user", content:text});
+  input.value="";
+
+  try{
+    let response = await fetch("https://openrouter.ai/v1/chat/completions",{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "Authorization":"Bearer " + API_KEY
+      },
+      body: JSON.stringify({
+        model: "mistralai/mistral-7b-instruct",
+        messages: messages
+      })
+    });
+
+    if(!response.ok) throw new Error("HTTP error: " + response.status);
+    let data = await response.json();
+    let reply = data.choices[0].message.content;
+    messages.push({role:"assistant", content:reply});
+    addMessage(reply,"bot");
+
+  } catch(err){
+    addMessage("Chyba: " + err.message,"bot");
+  }
+}
+</script>
+</body>
+</html>
